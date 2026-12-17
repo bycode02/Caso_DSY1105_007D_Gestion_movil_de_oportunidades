@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.opportunitymanagement.data.local.EventoConOrganizacion
 import com.example.opportunitymanagement.data.local.OportunidadEntity
+import com.example.opportunitymanagement.data.local.Role
+import com.example.opportunitymanagement.data.local.UsuarioEntity
 import com.example.opportunitymanagement.utils.FormatoFecha
 import com.example.opportunitymanagement.ui.followups.SeccionHistorial
 
@@ -33,6 +35,7 @@ fun OportunidadFormScreen(
     onObservacionesChange: (String) -> Unit,
     onReferenciaGeograficaChange: (String) -> Unit,
     onEventoChange: (Long?) -> Unit,
+    onResponsableChange: (Long) -> Unit,
     onRegistrarAccion: () -> Unit,
     guardar: () -> Unit,
     volver: () -> Unit
@@ -107,6 +110,7 @@ fun OportunidadFormScreen(
                 activo
             ) { onEstadoChange(it) }
             CampoEvento(s.eventos, s.eventoId, s.eventoError, activo, onEventoChange)
+            CampoEncargado(s.usuarios, s.responsableId, activo, onResponsableChange)
             CampoTexto(
                 "Observaciones",
                 s.observaciones,
@@ -172,6 +176,7 @@ private fun FormularioPreview(s: OportunidadUiState) {
         onObservacionesChange = {},
         onReferenciaGeograficaChange = {},
         onEventoChange = {},
+        onResponsableChange = {},
         onRegistrarAccion = {},
         guardar = {},
         volver = {}
@@ -230,5 +235,57 @@ private fun etiquetaEvento(item: EventoConOrganizacion): String =
 private fun CampoEventoPreview() {
     Caso_DSY1105_007D_Gestion_movil_de_oportunidadesTheme {
         CampoEvento(emptyList(), null, "Selecciona el evento de la oportunidad", true) {}
+    }
+}
+
+/**
+ * Encargado (responsable) de la oportunidad. Ofrece los usuarios activos; el encargado
+ * actual se mantiene en la lista aunque su cuenta se haya desactivado.
+ */
+@Composable
+fun CampoEncargado(
+    usuarios: List<UsuarioEntity>,
+    seleccionadoId: Long?,
+    enabled: Boolean,
+    onSeleccionar: (Long) -> Unit
+) {
+    var abierto by remember { mutableStateOf(false) }
+    val opciones = usuarios.filter { it.isActive || it.id == seleccionadoId }
+    val seleccionado = usuarios.find { it.id == seleccionadoId }
+    Column(Modifier.fillMaxWidth()) {
+        Text("Encargado", style = MaterialTheme.typography.labelLarge)
+        Box {
+            OutlinedButton(
+                onClick = { abierto = true },
+                enabled = enabled && opciones.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth()
+            ) { Text((seleccionado?.let { etiquetaUsuario(it) } ?: "Sin asignar") + " ▾") }
+            DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+                opciones.forEach { usuario ->
+                    DropdownMenuItem(
+                        text = { Text(etiquetaUsuario(usuario)) },
+                        onClick = { onSeleccionar(usuario.id); abierto = false }
+                    )
+                }
+            }
+        }
+        if (seleccionado != null && !seleccionado.isActive) Text(
+            "La cuenta de este encargado está inactiva. Puedes asignar a otro usuario.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+private fun etiquetaUsuario(usuario: UsuarioEntity): String =
+    if (usuario.isActive) usuario.nombre else "${usuario.nombre} (inactivo)"
+
+@Preview(showBackground = true)
+@Composable
+private fun CampoEncargadoPreview() {
+    val ana = UsuarioEntity(1, "Ana Pérez", "ana@ejemplo.cl", Role.VENDEDOR, true, 0, 0)
+    val luis = UsuarioEntity(2, "Luis Rojas", "luis@ejemplo.cl", Role.VENDEDOR, true, 0, 0)
+    Caso_DSY1105_007D_Gestion_movil_de_oportunidadesTheme {
+        CampoEncargado(listOf(ana, luis), seleccionadoId = 1, enabled = true) {}
     }
 }

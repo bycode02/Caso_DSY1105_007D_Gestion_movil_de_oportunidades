@@ -3,6 +3,7 @@ package com.example.opportunitymanagement.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.opportunitymanagement.data.local.OportunidadEntity
+import com.example.opportunitymanagement.data.local.UsuarioEntity
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.opportunitymanagement.di.appContainer
@@ -13,7 +14,9 @@ import com.example.opportunitymanagement.data.remote.mensajeParaUsuario
 import com.example.opportunitymanagement.domain.usecase.ObservarSesionUseCase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
@@ -30,6 +33,8 @@ class OportunidadViewModel(
     eventoRepository: EventoRepository,
     // Historial de seguimiento de la oportunidad.
     private val seguimientoRepository: SeguimientoRepository,
+    // Usuarios para el desplegable "Encargado" (se sincronizan con el servidor).
+    usuarios: Flow<List<UsuarioEntity>> = emptyFlow(),
     // Trae del servidor el "Cambio de estado" que registra al guardar; en las pruebas no hace nada.
     private val sincronizar: suspend () -> Unit = {}
 ) : ViewModel() {
@@ -46,6 +51,17 @@ class OportunidadViewModel(
                 .catch { _uiState.update { it.copy(mensaje = "No se pudieron cargar los eventos") } }
                 .collect { lista -> _uiState.update { it.copy(eventos = lista) } }
         }
+        viewModelScope.launch {
+            usuarios
+                .catch { _uiState.update { it.copy(mensaje = "No se pudieron cargar los usuarios") } }
+                .collect { lista -> _uiState.update { it.copy(usuarios = lista) } }
+        }
+    }
+
+    /** Encargado elegido en el desplegable; se puede cambiar al crear o al editar. */
+    fun onResponsableChange(usuarioId: Long) {
+        if (!puedeEditar) return
+        _uiState.update { it.copy(responsableId = usuarioId, mensaje = null) }
     }
 
     /** Evento elegido en el desplegable (obligatorio para guardar). */
@@ -103,8 +119,16 @@ class OportunidadViewModel(
     }
 
     fun cargar(id: Long) {
-        _uiState.value = OportunidadUiState(eventos = _uiState.value.eventos, id = id, cargando = id != 0L)
-        if (id == 0L) return
+        val listas = _uiState.value
+        _uiState.value = OportunidadUiState(eventos = listas.eventos, usuarios = listas.usuarios, id = id, cargando = id != 0L)
+        if (id == 0L) {
+            // Una oportunidad nueva parte a cargo del usuario de la sesión; se puede cambiar.
+            viewModelScope.launch {
+                val usuarioSesion = observarSesion().first()?.id
+                _uiState.update { if (it.responsableId == null) it.copy(responsableId = usuarioSesion) else it }
+            }
+            return
+        }
 
         viewModelScope.launch {
             try {
@@ -112,6 +136,7 @@ class OportunidadViewModel(
 
                 if (oportunidad == null) {
                     _uiState.value = OportunidadUiState(eventos = _uiState.value.eventos,
+                        usuarios = _uiState.value.usuarios,
                         id = id,
                         cargaFallida = true,
                         mensaje = "No existe una oportunidad con ese código"
@@ -120,6 +145,7 @@ class OportunidadViewModel(
                 }
 
                 _uiState.value = OportunidadUiState(eventos = _uiState.value.eventos,
+                    usuarios = _uiState.value.usuarios,
                     id = oportunidad.id,
                     nombre = oportunidad.nombre,
                     tipo = oportunidad.tipo,
@@ -212,8 +238,8 @@ class OportunidadViewModel(
 
         viewModelScope.launch {
             try {
-                // Al editar se conserva el responsable; una oportunidad nueva
-                // (o una antigua sin responsable) queda a cargo de quien la guarda.
+                // Se guarda el encargado elegido en el formulario; si no hay ninguno
+                // (una oportunidad antigua sin responsable), queda a cargo de quien la guarda.
                 val usuarioSesion = observarSesion().first()?.id
                 val responsableId = estadoActual.responsableId ?: usuarioSesion
                 if (responsableId == null) {
@@ -285,6 +311,7 @@ class OportunidadViewModel(
                     container.observarSesionUseCase,
                     container.eventoRepository,
                     container.seguimientoRepository,
+                    container.usuarioRepository.usuarios,
                     sincronizar = container.sincronizacionRepository::sincronizar
                 )
             }

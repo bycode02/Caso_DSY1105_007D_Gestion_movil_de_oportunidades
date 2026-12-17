@@ -6,6 +6,9 @@ import kotlinx.coroutines.flow.Flow
 
 class UsuarioRepository(private val dao: UsuarioDao) {
 
+    // Usuarios ordenados por nombre; Room vuelve a emitir cuando la sincronización los actualiza.
+    val usuarios: Flow<List<UsuarioEntity>> = dao.observeUsers()
+
     suspend fun observeUser(): Flow<List<UsuarioEntity>>{
         return dao.observeUsers()
     }

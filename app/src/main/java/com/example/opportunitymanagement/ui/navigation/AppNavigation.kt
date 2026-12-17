@@ -261,6 +261,7 @@ fun AppNavigation(session: SessionUiState, onLogout: () -> Unit) {
                 onObservacionesChange = vm::onObservacionesChange,
                 onReferenciaGeograficaChange = vm::onReferenciaGeograficaChange,
                 onEventoChange = vm::onEventoChange,
+                onResponsableChange = vm::onResponsableChange,
                 onRegistrarAccion = { nav.navigate("seguimiento/${s.id}") },
                 guardar = vm::guardar,
                 volver = { nav.popBackStack() }

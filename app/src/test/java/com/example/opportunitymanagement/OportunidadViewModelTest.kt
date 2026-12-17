@@ -27,6 +27,12 @@ class OportunidadViewModelTest {
  private lateinit var seguimientos: FakeSeguimientoDao
  private lateinit var servidor: FakeOportunidadApi
  private var sincronizaciones = 0
+ // Usuarios del desplegable "Encargado": el de la sesión, otro activo y uno inactivo.
+ private val usuarios = MutableStateFlow(listOf(
+  usuario(USUARIO_SESION, "Ana Pérez"), usuario(5, "Luis Rojas"), usuario(6, "Marta Díaz", activo = false)
+ ))
+ private fun usuario(id: Long, nombre: String, activo: Boolean = true) =
+  UsuarioEntity(id, nombre, "u$id@ejemplo.cl", Role.VENDEDOR, activo, 0, 0)
  @Before fun setup() {
   Dispatchers.setMain(dispatcher); dao = FakeDao(); sesion = FakeSesionDao(USUARIO_SESION)
   organizaciones = FakeOrganizacionDao(); organizaciones.items.value = listOf(organizacion(3))
@@ -34,7 +40,7 @@ class OportunidadViewModelTest {
   seguimientos = FakeSeguimientoDao(); sincronizaciones = 0
   // "Servidor" que conoce las mismas oportunidades que el DAO (404 si no existe).
   servidor = FakeOportunidadApi { id -> dao.items.value.any { it.id == id } }
-  vm = OportunidadViewModel(OportunidadRepository(dao, servidor), OportunidadValidator(), ObservarSesionUseCase(SessionRepository(sesion)), repositorio(eventos), repositorio(seguimientos), sincronizar = { sincronizaciones++ })
+  vm = OportunidadViewModel(OportunidadRepository(dao, servidor), OportunidadValidator(), ObservarSesionUseCase(SessionRepository(sesion)), repositorio(eventos), repositorio(seguimientos), usuarios, sincronizar = { sincronizaciones++ })
  }
  @After fun cleanup() { vm.viewModelScope.cancel(); Dispatchers.resetMain() }
  private fun completar() {
@@ -75,6 +81,26 @@ class OportunidadViewModelTest {
   dao.items.value = listOf(OportunidadEntity(7, "Antigua", "Feria empresarial", "Desc", "Fuente", "Alta", "Alto", responsableId = null, eventoId = 7))
   vm.cargar(7); advanceUntilIdle(); vm.guardar(); advanceUntilIdle()
   assertEquals(USUARIO_SESION, dao.items.value.single().responsableId)
+ }
+ @Test fun losUsuariosLleganAlDesplegableDeEncargado() = runTest(dispatcher) {
+  advanceUntilIdle()
+  assertEquals(listOf("Ana Pérez", "Luis Rojas", "Marta Díaz"), vm.uiState.value.usuarios.map { it.nombre })
+ }
+ @Test fun nuevaOportunidadMuestraComoEncargadoAlUsuarioDeLaSesion() = runTest(dispatcher) {
+  vm.cargar(0); advanceUntilIdle()
+  assertEquals(USUARIO_SESION, vm.uiState.value.responsableId)
+ }
+ @Test fun nuevaOportunidadSePuedeAsignarAOtroEncargado() = runTest(dispatcher) {
+  vm.cargar(0); advanceUntilIdle(); completar(); vm.onResponsableChange(5); vm.guardar(); advanceUntilIdle()
+  assertEquals(5L, dao.items.value.single().responsableId)
+ }
+ @Test fun editarPermiteCambiarElEncargado() = runTest(dispatcher) {
+  dao.items.value = listOf(OportunidadEntity(7, "Anterior", "Feria empresarial", "Desc", "Fuente", "Alta", "Alto", responsableId = 5, eventoId = 7))
+  vm.cargar(7); advanceUntilIdle()
+  assertEquals(5L, vm.uiState.value.responsableId)
+  vm.onResponsableChange(USUARIO_SESION); vm.guardar(); advanceUntilIdle()
+  assertEquals(USUARIO_SESION, dao.items.value.single().responsableId)
+  assertEquals(1, dao.items.value.size)
  }
  @Test fun sinSesionNoGuardaYPideIniciarSesion() = runTest(dispatcher) {
   sesion.usuario.value = null

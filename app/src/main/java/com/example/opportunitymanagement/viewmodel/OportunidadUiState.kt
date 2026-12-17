@@ -2,6 +2,7 @@ package com.example.opportunitymanagement.viewmodel
 
 import com.example.opportunitymanagement.data.local.EventoConOrganizacion
 import com.example.opportunitymanagement.data.local.SeguimientoConDetalle
+import com.example.opportunitymanagement.data.local.UsuarioEntity
 
 data class OportunidadUiState(
     val id: Long = 0,
@@ -15,8 +16,10 @@ data class OportunidadUiState(
     val observaciones: String = "",
     val referenciaGeografica: String = "",
     val fechaDeteccion: Long? = null,
-    // Responsable guardado en la oportunidad; null mientras sea nueva.
+    // Encargado (responsable) elegido. Si queda null, al guardar se asigna al usuario de la sesión.
     val responsableId: Long? = null,
+    // Usuarios para el desplegable "Encargado".
+    val usuarios: List<UsuarioEntity> = emptyList(),
     // Evento asociado (opcional) y opciones del desplegable de eventos.
     val eventoId: Long? = null,
     val eventos: List<EventoConOrganizacion> = emptyList(),

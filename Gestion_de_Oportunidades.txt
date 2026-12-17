@@ -1,0 +1,353 @@
+================================================================================
+                        GESTIÓN DE OPORTUNIDADES
+        Caso DSY1105 - Gestión móvil de oportunidades y activaciones
+                              corporativas
+================================================================================
+
+Repositorio app Android (frontend):
+  https://github.com/bycode02/Caso_DSY1105_007D_Gestion_movil_de_oportunidades
+Repositorio backend:
+  https://github.com/bycode02/Backend_Mobile
+
+
+################################################################################
+#                         PARTE 1: APP ANDROID (FRONTEND)                       #
+################################################################################
+
+1. NOMBRE DEL PROYECTO
+----------------------
+Gestión de Oportunidades - App Android
+
+Aplicación Android nativa para que el equipo comercial de una agencia de
+marketing registre, priorice y haga seguimiento de oportunidades de activación
+en eventos corporativos.
+
+
+2. INTEGRANTES
+--------------
+- Francisco Arce
+- Bayron Mena
+
+
+3. DESCRIPCIÓN DE LAS FUNCIONALIDADES
+-------------------------------------
+- Inicio de sesión y registro: con cuentas ficticias, validados por el backend.
+  La sesión queda guardada: al volver a abrir la app se entra directo al menú.
+
+- Perfil: muestra nombre, correo, estado de la cuenta y tipo de usuario, y
+  permite cerrar sesión.
+
+- Organizaciones: registrar, editar y eliminar empresas, municipalidades e
+  instituciones ficticias, y ver sus contactos y eventos.
+
+- Contactos: registrar contactos ficticios de cada organización, con cargo,
+  área, correo, teléfono, medio preferente y estado.
+
+- Eventos: registrar ferias y actividades de una organización, con tipo, fecha,
+  horario, comuna, región, público esperado y condiciones de participación.
+
+- Oportunidades: crear, editar y eliminar oportunidades asociadas a un evento,
+  con tipo, fuente, prioridad, potencial, estado, observaciones y referencia
+  geográfica ficticia. Al crearla queda a cargo del usuario en sesión y se
+  guarda su fecha de detección.
+
+- Búsqueda y filtros: por nombre de la oportunidad o del evento, estado, tipo,
+  prioridad, organización, comuna, región, responsable, fecha del evento
+  (próximos 7 o 30 días, pasados) y seguimiento (pendientes o atrasados).
+
+- Seguimiento e historial: registrar acciones (llamada, reunión, envío de
+  propuesta, etc.) con resultado, contacto, próxima acción y su fecha. Una
+  acción puede cambiar el estado de la oportunidad, y cada oportunidad muestra
+  su historial completo.
+
+- Avisos en la lista: cada oportunidad muestra su próxima acción, o
+  "Seguimiento atrasado" en rojo si la fecha ya pasó.
+
+- Lector QR (cámara): escanear un código OPORTUNIDAD:<id> abre esa oportunidad.
+
+- Funcionamiento parcial sin conexión: los datos se guardan en el teléfono
+  (Room). Si el servidor no responde, la app muestra lo último guardado con
+  un aviso.
+
+- Validaciones: en todos los formularios, con el error junto a cada campo y
+  protección contra envíos repetidos.
+
+
+4. ENDPOINTS UTILIZADOS
+-----------------------
+API externa: no se utiliza ninguna.
+
+Microservicio propio: la app consume el backend propio (monolito Spring Boot)
+mediante Retrofit.
+
+URL base: http://10.0.2.2:8080/
+(definida en app/src/main/java/com/example/opportunitymanagement/data/remote/
+RetrofitClient.kt)
+
+  Autenticación
+    POST    api/auth/registro
+    POST    api/auth/login
+
+  Usuarios
+    GET     api/usuarios
+
+  Organizaciones
+    GET     api/organizaciones
+    POST    api/organizaciones
+    PUT     api/organizaciones/{id}
+    DELETE  api/organizaciones/{id}
+
+  Contactos
+    GET     api/contactos
+    POST    api/contactos
+    PUT     api/contactos/{id}
+    DELETE  api/contactos/{id}
+
+  Eventos
+    GET     api/eventos
+    POST    api/eventos
+    PUT     api/eventos/{id}
+    DELETE  api/eventos/{id}
+
+  Oportunidades
+    GET     api/oportunidades
+    GET     api/oportunidades/{id}
+    POST    api/oportunidades
+    PUT     api/oportunidades/{id}    (envía el header X-Usuario-Id)
+    DELETE  api/oportunidades/{id}
+
+  Seguimiento
+    GET     api/seguimientos
+    GET     api/oportunidades/{oportunidadId}/seguimientos
+    POST    api/oportunidades/{oportunidadId}/seguimientos
+
+El detalle de cada endpoint está en la Parte 2 (backend).
+
+
+5. INSTRUCCIONES PARA CONFIGURAR Y EJECUTAR
+-------------------------------------------
+Requisitos:
+  - Android Studio (con JDK 17 o superior).
+  - Un emulador Android (API 24 o superior).
+  - El backend en ejecución, con XAMPP/MySQL encendido (ver Parte 2).
+
+Pasos:
+  1. Iniciar el backend: en el XAMPP Control Panel encender MySQL y luego
+     ejecutar el backend. Debe quedar en http://localhost:8080
+  2. Abrir este proyecto en Android Studio y esperar a que termine la
+     sincronización de Gradle.
+  3. Iniciar un emulador desde el Device Manager.
+  4. Presionar Run con la configuración "app".
+  5. En la app, tocar "Crear cuenta", registrarse con datos ficticios e
+     iniciar sesión.
+
+Usar un teléfono físico:
+  La dirección 10.0.2.2 solo funciona desde el emulador. Con un teléfono
+  conectado a la misma red Wi-Fi:
+  1. Cambiar BASE_URL en RetrofitClient.kt por la IP del computador,
+     por ejemplo http://192.168.1.20:8080/
+  2. Agregar esa IP en app/src/main/res/xml/network_security_config.xml
+     para permitir HTTP sin cifrar.
+
+Probar el lector QR:
+  1. Crear una oportunidad. En su formulario aparece su código, por ejemplo
+     OPORTUNIDAD:3
+  2. Generar un QR con ese texto en cualquier generador de códigos QR.
+  3. En el menú, tocar "Consultar oportunidad por QR", aceptar el permiso de
+     cámara y escanearlo.
+  Un texto ajeno o un identificador inexistente muestra un mensaje: nunca
+  abre enlaces ni crea registros.
+
+Pruebas:
+  Pruebas unitarias (no necesitan emulador, backend ni XAMPP):
+    gradlew.bat testDebugUnitTest
+  Informe: app/build/reports/tests/testDebugUnitTest/index.html
+
+  Pruebas instrumentadas (necesitan un emulador encendido; EntregaTest
+  además necesita el backend):
+    gradlew.bat connectedDebugAndroidTest
+
+Tecnologías:
+  Kotlin, Jetpack Compose, Material Design 3, arquitectura MVVM, Navigation
+  Compose, Room (base local), Retrofit + Gson + OkHttp (API REST),
+  CameraX + ML Kit (QR), JUnit y kotlinx-coroutines-test (pruebas).
+  Versiones: AGP 8.11.2, Kotlin 2.0.21, compileSdk/targetSdk 35, minSdk 24.
+
+
+################################################################################
+#                             PARTE 2: BACKEND                                  #
+################################################################################
+
+1. NOMBRE DEL PROYECTO
+----------------------
+Gestión de Oportunidades - Backend
+
+API REST (monolito Spring Boot) que centraliza los datos de la app Android
+Gestión de Oportunidades.
+
+
+2. INTEGRANTES
+--------------
+- Francisco Arce
+- Bayron Mena
+
+
+3. DESCRIPCIÓN DE LAS FUNCIONALIDADES
+-------------------------------------
+- Autenticación: registro de usuarios (siempre con rol VENDEDOR) e inicio de
+  sesión. Las contraseñas se guardan con hash y salt, nunca en texto plano.
+
+- Usuarios: consulta de los ejecutivos, usados como responsables de las
+  oportunidades.
+
+- Organizaciones: empresas, municipalidades e instituciones (ficticias)
+  responsables de los eventos. Permite consultar sus contactos y sus eventos.
+
+- Contactos: personas ficticias de cada organización, con cargo, área,
+  correo, teléfono, medio preferente y estado.
+
+- Eventos: ferias, jornadas y actividades de una organización, con fecha,
+  horario, comuna, región, público esperado y condiciones de participación.
+
+- Oportunidades: registro, edición y eliminación, asociadas a un evento y a
+  un responsable, con tipo, prioridad, potencial, estado y observaciones.
+  Admite búsqueda y filtros.
+
+- Seguimiento e historial: acciones de seguimiento de cada oportunidad
+  (llamada, reunión, envío de propuesta, etc.), con próxima acción y fecha.
+  Al registrar una acción se puede cambiar el estado de la oportunidad en la
+  misma operación.
+
+- Validaciones y reglas de negocio: campos obligatorios y catálogos (tipos,
+  estados, áreas), correo único, y no se puede eliminar una organización con
+  contactos o eventos, ni un evento con oportunidades.
+
+- Errores en JSON: todas las respuestas de error usan el mismo formato, con
+  un mensaje y, si corresponde, el error de cada campo.
+
+
+4. ENDPOINTS
+------------
+API externa: no se utiliza ninguna. Todos los endpoints son propios de este
+backend.
+
+URL base: http://localhost:8080
+(desde el emulador de Android: http://10.0.2.2:8080)
+Todas las fechas viajan como milisegundos (Long).
+
+  AUTENTICACIÓN - /api/auth
+    POST    /api/auth/registro
+            Crea un usuario vendedor.
+            201 creado | 400 datos inválidos | 409 correo ya registrado
+    POST    /api/auth/login
+            Inicia sesión y devuelve el usuario.
+            200 correcto | 401 correo o contraseña incorrectos
+
+  USUARIOS - /api/usuarios
+    GET     /api/usuarios                Lista los usuarios
+    GET     /api/usuarios/{id}           Busca un usuario
+
+  ORGANIZACIONES - /api/organizaciones
+    GET     /api/organizaciones?texto=   Lista (filtro opcional por nombre)
+    GET     /api/organizaciones/{id}     Busca una organización
+    GET     /api/organizaciones/{id}/contactos   Contactos de la organización
+    GET     /api/organizaciones/{id}/eventos     Eventos de la organización
+    POST    /api/organizaciones          Crea una organización
+    PUT     /api/organizaciones/{id}     Actualiza una organización
+    DELETE  /api/organizaciones/{id}     Elimina (409 si tiene contactos o
+                                         eventos)
+
+  CONTACTOS - /api/contactos
+    GET     /api/contactos?organizacionId=   Lista (filtro opcional por
+                                             organización)
+    GET     /api/contactos/{id}          Busca un contacto
+    POST    /api/contactos               Crea un contacto
+    PUT     /api/contactos/{id}          Actualiza un contacto
+    DELETE  /api/contactos/{id}          Elimina un contacto
+
+  EVENTOS - /api/eventos
+    GET     /api/eventos?texto=&organizacionId=&desde=&hasta=
+                                         Lista (filtros opcionales)
+    GET     /api/eventos/{id}            Busca un evento
+    POST    /api/eventos                 Crea un evento
+    PUT     /api/eventos/{id}            Actualiza un evento
+    DELETE  /api/eventos/{id}            Elimina (409 si tiene oportunidades)
+
+  OPORTUNIDADES - /api/oportunidades
+    GET     /api/oportunidades           Lista, con filtros opcionales:
+                                         texto, estado, tipo, prioridad,
+                                         responsableId, organizacionId,
+                                         comuna, region, desde, hasta
+    GET     /api/oportunidades/{id}      Busca una oportunidad
+    POST    /api/oportunidades           Crea una oportunidad
+    PUT     /api/oportunidades/{id}      Actualiza una oportunidad. El header
+                                         opcional X-Usuario-Id indica quién
+                                         hizo el cambio de estado
+    DELETE  /api/oportunidades/{id}      Elimina una oportunidad
+
+  SEGUIMIENTO - /api
+    GET     /api/seguimientos            Todas las acciones de seguimiento
+    GET     /api/oportunidades/{oportunidadId}/seguimientos
+                                         Historial de una oportunidad
+    POST    /api/oportunidades/{oportunidadId}/seguimientos
+                                         Registra una acción (201). Si trae
+                                         nuevoEstado, también cambia el estado
+                                         de la oportunidad
+
+  FORMATO DE ERROR
+    { "mensaje": "Hay campos con errores",
+      "errores": { "nombre": "Ingresa el nombre" } }
+
+    Códigos: 400 datos inválidos | 401 credenciales incorrectas |
+             404 no encontrado   | 409 conflicto
+
+
+5. INSTRUCCIONES PARA CONFIGURAR Y EJECUTAR
+-------------------------------------------
+Requisitos:
+  - Java 17 (JDK).
+  - XAMPP con MySQL/MariaDB (probado con MariaDB 10.4).
+  - No hace falta instalar Maven: el proyecto incluye el wrapper mvnw.
+
+Paso 1 - Base de datos:
+  1. Abrir el XAMPP Control Panel y presionar Start en MySQL (puerto 3306).
+  2. No hay que crear la base ni las tablas: al arrancar, el backend crea la
+     base mobile_backend y sus tablas automáticamente.
+  Por defecto se conecta como root sin contraseña, igual que XAMPP. Si MySQL
+  tiene otra clave, definirla con las variables de entorno DB_USER y
+  DB_PASSWORD.
+  La configuración está en src/main/resources/application.properties
+
+Paso 2 - Ejecutar el backend:
+  Desde IntelliJ IDEA: abrir la carpeta del proyecto y ejecutar
+  MobileBackendApplication.
+  O desde la terminal, en la carpeta del proyecto:
+    mvnw.cmd spring-boot:run      (Windows)
+    ./mvnw spring-boot:run        (Git Bash, Linux o Mac)
+
+  El backend queda escuchando en http://localhost:8080
+  Para comprobarlo, abrir http://localhost:8080/api/oportunidades en el
+  navegador: debe responder [] o una lista en JSON.
+
+Paso 3 - Conectar la app Android:
+  La app usa http://10.0.2.2:8080/, que desde el emulador apunta al
+  localhost del computador. Con el backend y MySQL encendidos, basta con
+  ejecutar la app en el emulador.
+
+Pruebas:
+    mvnw.cmd test
+  Las pruebas usan una base H2 en memoria, así que no necesitan XAMPP
+  encendido.
+
+Tecnologías:
+  Spring Boot 4.0.6 (Web MVC, Data JPA, Validation), Java 17, Maven,
+  MariaDB/MySQL (XAMPP), Hibernate, Lombok, JUnit 5 + MockMvc + H2.
+
+
+================================================================================
+DATOS
+Todos los datos usados en las pruebas y demostraciones son ficticios: nombres,
+correos, teléfonos, organizaciones y costos. La ubicación se registra como
+comuna, región o una referencia geográfica ficticia; la app no usa el GPS ni
+registra recorridos.
+================================================================================
