@@ -25,6 +25,8 @@ Repositorio del backend: https://github.com/bycode02/Backend_Mobile
 - **Oportunidades:** crear, editar y eliminar oportunidades asociadas a un evento, con tipo,
   fuente, prioridad, potencial, estado, observaciones y referencia geográfica ficticia.
   Al crearla queda a cargo del usuario en sesión, y se guarda la fecha de detección.
+- **Encargado:** al crear o editar una oportunidad se puede elegir o cambiar su encargado
+  (responsable) desde el desplegable *Encargado*, que muestra los usuarios activos.
 - **Búsqueda y filtros:** por nombre de la oportunidad o del evento, estado, tipo, prioridad,
   organización, comuna, región, responsable, fecha del evento (próximos 7 o 30 días, pasados)
   y seguimiento (pendientes o atrasados).
